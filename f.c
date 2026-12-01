@@ -6,57 +6,31 @@
 #include <stdlib.h>
 
 
-// ввод размера массива, выделение памяти и его заполнение (вручную / случайным образом)
-int* inputArray(int* rows, int* cols) {
-	int i, j, choice;
-	int* mat;
+// заполнение массива 
 
-	printf("Введите колличество строк: \n");
-	scanf_s("%d", rows); 
-
-	printf("Введите колличество столбцов: \n");
-	scanf_s("%d", cols);
-
-	
-	mat = (int*)malloc((*rows) * (*cols) * sizeof(int));
-	if (mat == NULL) {
-		puts("error");
-		return NULL;
-	}
-
-	printf("\n");
-
-	printf("Как вы хотите заполнить массив: \n1 - Вручную\n2 - Случайным образом\n3 - Взять данные из файла\n");
-	scanf_s("%d", &choice);
-
-	switch (choice) {
-	case 1:
-		for (i = 0; i < *rows; i++) {
-			for (j = 0; j < *cols; j++) {
-				printf("Элемент [%d][%d]: ", i, j);
-				scanf_s("%d", &mat[i * (*cols) + j]); 
+int inputArray(int* mat, int rows, int cols, int choice) {
+	int i, j;
+	if (choice == 1) {
+		for (i = 0; i < rows; i++) {
+			for (j = 0; j < cols; j++) {
+				scanf_s("%d", &mat[i * cols + j]);
+			
 			}
 		}
-		break;
-
-	case 2:
-		srand(time(NULL));
-		printf("Cгенерированная маcсив:\n");
-		for (i = 0; i < *rows; i++) {
-			for (j = 0; j < *cols; j++) {
-				mat[i * (*cols) + j] = rand() % 100;
-				printf("%d\t", mat[i * (*cols) + j]);
-			}
-			printf("\n");
-		}
-		break;
 	}
-
-	return mat;
+	else {
+		
+		for (i = 0; i < rows; i++) {
+			for (j = 0; j < cols; j++) {
+				mat[i * cols + j] = rand();
+			}
+		}
+	}
+	return 0;
 }
 
 
-// нахождение максимального элемента в каждом столбце
+// нахождение максимального элемента в каждом столбце (только вычисление)
 void findColumnMax(int* mat, int rows, int cols, int max[]) {
 	int i, j;
 	for (j = 0; j < cols; j++) {
@@ -71,55 +45,44 @@ void findColumnMax(int* mat, int rows, int cols, int max[]) {
 }
 
 
-// построение нового массива: сначала элементы < 80% от максимума, затем остальные
+
 int buildTransformed(int* mat, int rows, int cols, int max[], int* mat2) {
-	int i, j, res = 0;
+	int i, j, pos;
 
 	for (j = 0; j < cols; j++) {
-		for (i = 0; i < rows; i++) {
-			if (mat[i * cols + j] * 10 < max[j] * 8) {
-				mat2[res / cols * cols + res % cols] = mat[i * cols + j];
-				res++;
+		pos = 0;                                
+
+		for (i = 0; i < rows; i++) {            // 1) элементы, меньше макс. более чем на 20%
+			if ((long long)mat[i * cols + j] * 10 < (long long)max[j] * 8) {
+				mat2[pos * cols + j] = mat[i * cols + j];
+				pos++;
+			}
+		}
+
+		for (i = 0; i < rows; i++) {            // 2) максимальный элемент(ы) столбца
+			if (mat[i * cols + j] == max[j]) {
+				mat2[pos * cols + j] = mat[i * cols + j];
+				pos++;
+			}
+		}
+
+		for (i = 0; i < rows; i++) {            // 3) остальные 
+			if ((long long)mat[i * cols + j] * 10 >= (long long)max[j] * 8 &&
+				mat[i * cols + j] != max[j]) {
+				mat2[pos * cols + j] = mat[i * cols + j];
+				pos++;
 			}
 		}
 	}
-
-	for (j = 0; j < cols; j++) {
-		for (i = 0; i < rows; i++) {
-			if (mat[i * cols + j] * 10 >= max[j] * 8) {
-				mat2[res / cols * cols + res % cols] = mat[i * cols + j];
-				res++;
-			}
-		}
-	}
-	return res;
+	return rows * cols;   
 }
-
-
-// вывод преобразованного массива
-void printTransformed(int* mat, int res, int res_c) {
-	int i, j;
-	int res_r = (res + res_c - 1) / res_c;
-
-	for (i = 0; i < res_r; i++) {
-		for (j = 0; j < res_c; j++) {
-			int index = i * res_c + j;
-			if (index < res)
-				printf("%d\t ", mat[index]);
-			else
-				printf("\t ");
-		}
-		printf("\n");
-	}
-}
-
 
 int main() {
 	setlocale(LC_ALL, ".UTF8");
-	int rows, cols, i, j, c, k;
-	int* mat;    //исходный массив (динамический, одна строка)
-	int* mat2;   //преобразованный массив (динамический, одна строка)
-	int max[10]; //максимумы столбцов
+	int rows, cols, i, j, c, k, choice, res, res_c, res_r, status;
+	int* mat;      //исходный массив 
+	int* mat2;     //преобразованный массив 
+	int* max;      //максимумы столбцов
 
 	printf("*************************************************************************************\n");
 	printf("*                                                                                   *\n");
@@ -128,33 +91,58 @@ int main() {
 	printf("*                        Выполнил: Балнов А.А., группа бОТИ-262                     *\n");
 	printf("*                                                                                   *\n");
 	printf("*************************************************************************************\n");
-	printf("\n");
-	printf("\n");
+	printf("\n\n");
 
-	printf("*Программа преобразует двумерный массив таким образом, чтобы сначала располагались все элементы встолбце,\nотличающиеся от максимального элемента более чем на 20%, а потом — все остальные.\n");
-	printf("\n");
-
-	printf("*Программа находит максиимальный элемент в какждом столбце и относитьльно его ищет эллементы меньше его на 20 %\nи перестраивает стлбец. Максимальные элементы могут быть выведены по желанию пользователя.  \n");
+	printf("*Программа преобразует двумерный массив таким образом, чтобы сначала располагались все элементы встолбце,\nотличающиеся от максимального элемента более чем на 20%, а потом — все остальные.\n\n");
 
 	do {
-		// ввод массива
-		mat = inputArray(&rows, &cols);
-		if (mat == NULL) {
-			return -1;
+		printf("Введите колличество строк: \n");
+		scanf_s("%d", &rows); 
+
+		printf("Введите колличество столбцов: \n");
+		scanf_s("%d", &cols); 
+
+		// память выделяется только в main
+		mat = (int*)malloc(rows * cols * sizeof(int));
+		if (mat == NULL) { 
+			puts("error"); 
+			return 1;
 		}
 
-		// выделение памяти под преобразованный массив
 		mat2 = (int*)malloc(rows * cols * sizeof(int));
-		if (mat2 == NULL) {
-			puts("error");
-			return -1;
+		if (mat2 == NULL) { 
+			puts("error"); 
+			free(mat); 
+			return -1; 
 		}
 
-		// нахождение максимума, построение и вывод нового массива
+		max = (int*)malloc(cols * sizeof(int));
+		if (max == NULL) { 
+			puts("error"); 
+			free(mat); 
+			free(mat2);
+			return -1; 
+		}
+		srand(time(NULL));
+		printf("\nКак вы хотите заполнить массив: \n1 - Вручную\n2 - Случайным образом\n3 - Взять данные из файла\n");
+		scanf_s("%d", &choice);
+
+		status = inputArray(mat, rows, cols, choice);
+		
+
+
+		printf("Исходный массив:\n");
+		for (i = 0; i < rows; i++) {
+			for (j = 0; j < cols; j++) {
+				printf("%d\t", mat[i * cols + j]);
+			}
+			printf("\n");
+		}
+
 		findColumnMax(mat, rows, cols, max);
 
 		printf("Вывести максимум столбцов?(1 - Да, 0 - Нет):\n");
-		scanf_s("%d", &k);
+		scanf_s("%d", &k); 
 		if (k == 1) {
 			printf("Максимум в столбцах: ");
 			for (j = 0; j < cols; j++) {
@@ -162,26 +150,33 @@ int main() {
 			}
 			printf("\n");
 		}
-		else
-		{
+		else {
 			printf("\n");
 		}
 
+		res = buildTransformed(mat, rows, cols, max, mat2);
+		res_c = cols;
+		res_r = (res + res_c - 1) / res_c;
 
-		{
-			int res = buildTransformed(mat, rows, cols, max, mat2);
-			int res_c = cols;
-
-			printf("\nПреобразованный массив:\n");
-			printTransformed(mat2, res, res_c);
+		printf("\nПреобразованный массив:\n");
+		for (i = 0; i < res_r; i++) {
+			for (j = 0; j < res_c; j++) {
+				int index = i * res_c + j;
+				if (index < res)
+					printf("%d\t ", mat2[index]);
+				else
+					printf("\t ");
+			}
+			printf("\n");
 		}
 
 		free(mat);
 		free(mat2);
+		free(max);
 
 		printf("Желаете начать заново? (1 - Да, 2 - Нет): ");
-		scanf_s("%d", &c);
+		scanf_s("%d", &c); 
 	} while (c == 1);
+
 	return 0;
 }
-
