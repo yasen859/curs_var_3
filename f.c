@@ -113,7 +113,7 @@ int main() {
 		if (mat2 == NULL) { 
 			puts("error"); 
 			free(mat); 
-			return -1; 
+			return 1; 
 		}
 
 		max = (int*)malloc(cols * sizeof(int));
@@ -121,7 +121,7 @@ int main() {
 			puts("error"); 
 			free(mat); 
 			free(mat2);
-			return -1; 
+			return 1; 
 		}
 		srand(time(NULL));
 		printf("\nКак вы хотите заполнить массив: \n1 - Вручную\n2 - Случайным образом\n3 - Взять данные из файла\n");
