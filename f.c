@@ -30,7 +30,7 @@ int inputArray(int* mat, int rows, int cols, int choice) {
 }
 
 
-// нахождение максимального элемента в каждом столбце (только вычисление)
+// нахождение максимального элемента в каждом столбце 
 void findColumnMax(int* mat, int rows, int cols, int max[]) {
 	int i, j;
 	for (j = 0; j < cols; j++) {
